@@ -1,35 +1,34 @@
-import {simulate,atTime,forces,HILLS} from './physics.js?v=1';
+import {simulate,atTime,forces,HILLS} from './physics.js?v=3';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');
 let run=null,vacuum=null,current=0,playing=false,lastFrame=0;
-const defaults={hill:'normal',mass:70,speed:24,lift:350,drag:100};
+const defaults={hill:'normal',mass:70,speed:24,lift:350,drag:100,wind:0};
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
-function inputs(){return{hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag'].map(k=>[k,$(k).valueAsNumber]))};}
+function inputs(){return{hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag','wind'].map(k=>[k,$(k).valueAsNumber]))};}
 function update(){
  playing=false;$('play').textContent='飛行を再生';current=0;
  try{
   const p=inputs();run=simulate(p);vacuum=simulate({...p,lift:0,drag:0});
-  for(const k of ['mass','speed','lift','drag'])$(k+'Range').value=p[k];
+  for(const k of ['mass','speed','lift','drag','wind'])$(k+'Range').value=p[k];
   $('error').textContent='';$('kmh').textContent=`${n(p.speed*3.6)} km/h`;
   $('hillTitle').textContent=`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
   $('timeRange').max=run.duration;$('timeRange').value=0;
-  for(const [id,key]of [['horizontal','horizontal'],['chord','chord'],['duration','duration'],['landingSpeed','landingSpeed']])$(id).textContent=run.landed?n(run[key],id==='duration'?2:1):'—';
-  $('entryAngle').textContent=run.landed?`斜面への進入角 ${n(run.entryAngle)}°`:'着地まで計算できた場合に結果を表示します';
+  $('distance').textContent=run.landed?n(run.competitionDistance):'—';
+  $('windBanner').textContent=p.wind>0?`自然風：向かい風 ${n(p.wind)} m/s（空気は左へ）`:p.wind<0?`自然風：追い風 ${n(-p.wind)} m/s（空気は右へ）`:'自然風：無風';
   $('message').textContent=run.reason==='time'?'30秒以内に着地しませんでした。表示は30秒までの軌跡です。':run.reason==='stalled'?'前進が止まるため計算を終了しました。一定の空気力という仮定では、この先を扱いません。':run.last.x>run.hill.U.x?'この設定では、斜面の先の平坦なアウトランに到達します。':'';
   $('status').className=run.landed?'badge':'badge incomplete';
   $('play').disabled=$('restart').disabled=$('csv').disabled=$('timeRange').disabled=false;
  }catch(e){
   run=null;vacuum=null;$('error').textContent=e.message;$('message').textContent='';$('status').textContent='入力を確認';
-  for(const id of ['horizontal','chord','duration','landingSpeed'])$(id).textContent='—';
-  $('entryAngle').textContent='';$('time').textContent='—';for(const id of ['currentX','currentY','currentSpeed'])$(id).textContent='—';
+  $('distance').textContent='—';$('time').textContent='—';$('windBanner').textContent='自然風：入力を確認';
   $('play').disabled=$('restart').disabled=$('csv').disabled=$('timeRange').disabled=true;
  }
  render();
 }
-for(const k of ['mass','speed','lift','drag']){
+for(const k of ['mass','speed','lift','drag','wind']){
  $(k).addEventListener('input',update);$(k+'Range').addEventListener('input',()=>{$(k).value=$(k+'Range').value;update();});
 }
 document.querySelectorAll('[name=hill]').forEach(e=>e.addEventListener('change',update));
-$('reset').onclick=()=>{document.querySelector('[name=hill][value=normal]').checked=true;for(const k of ['mass','speed','lift','drag'])$(k).value=defaults[k];update();};
+$('reset').onclick=()=>{document.querySelector('[name=hill][value=normal]').checked=true;for(const k of ['mass','speed','lift','drag','wind'])$(k).value=defaults[k];update();};
 $('play').onclick=()=>{if(!run)return;if(current>=run.duration)current=0;playing=!playing;$('play').textContent=playing?'一時停止':'飛行を再生';lastFrame=performance.now();render();};
 $('restart').onclick=()=>{playing=false;current=0;$('play').textContent='飛行を再生';render();};
 $('timeRange').addEventListener('input',()=>{playing=false;current=$('timeRange').valueAsNumber;if(run&&current>=run.duration-1e-8)current=run.duration;$('play').textContent='飛行を再生';render();});
@@ -78,13 +77,13 @@ function render(){
  ctx.font='11px system-ui';for(let x=0;x<=xMax;x+=sx)label(n(x,0),X(x),h-bottom+18,'#8197a3','center');
  for(let y=Math.ceil(yMin/sy)*sy;y<=yMax;y+=sy)label(n(y,0),left-8,Y(y)+4,'#8197a3','right');
  ctx.font='11px system-ui';label('踏切点からの高さ (m)',left,15,'#8197a3');label('水平距離 x (m)',w-right,h-7,'#8197a3','right');
- $('time').textContent=`${n(current,2)} s`;$('timeRange').value=current;$('currentX').textContent=`${n(now.x)} m`;$('currentY').textContent=`${n(now.y)} m`;$('currentSpeed').textContent=`${n(Math.hypot(now.vx,now.vy))} m/s`;
+ $('time').textContent=`${n(current,2)} s`;$('timeRange').value=current;
  $('status').textContent=playing?'再生中':current>=run.duration?(run.landed?'着地':run.reason==='stalled'?'前進停止':'30秒で終了'):'計算済み';
- canvas.setAttribute('aria-label',`${hill.name}の飛行軌跡。${run.landed?`水平距離${n(run.horizontal)}m、飛行時間${n(run.duration,2)}秒。`:'この条件では着地結果はありません。'}現在${n(current,2)}秒、水平位置${n(now.x)}m、高さ${n(now.y)}m。`);
+ canvas.setAttribute('aria-label',`${hill.name}の飛行軌跡。${run.landed?`飛距離${n(run.competitionDistance)}m。`:'この条件では着地結果はありません。'}現在${n(current,2)}秒。`);
 }
 $('csv').onclick=()=>{
- if(!run)return;const lines=['time_s,x_m,y_m,vx_m_s,vy_m_s,speed_m_s,lift_N,drag_N,weight_N,status'];
- for(const s of run.samples){const f=forces(s,run.params,run.provider);lines.push([s.t,s.x,s.y,s.vx,s.vy,Math.hypot(s.vx,s.vy),f.lift,f.drag,run.params.mass*9.81].map(v=>v.toFixed(8)).join(',')+','+(s===run.last?run.reason:'flight'));}
+ if(!run)return;const lines=['time_s,x_m,y_m,vx_m_s,vy_m_s,speed_m_s,lift_N,drag_N,weight_N,headwind_m_s,air_speed_m_s,chord_m,hill_distance_m,competition_distance_m,flight_time_s,landing_speed_m_s,entry_angle_deg,reference_lift_N,reference_drag_N,landing_horizontal_distance_m,landing_chord_distance_m,status'];
+ for(const s of run.samples){const f=forces(s,run.params,run.provider);const vals=[s.t,s.x,s.y,s.vx,s.vy,Math.hypot(s.vx,s.vy),f.lift,f.drag,run.params.mass*9.81,run.params.wind??0,f.airSpeed,Math.hypot(s.x,s.y),run.landed?run.distance:null,run.competitionDistance,run.landed?run.duration:null,run.landed?run.landingSpeed:null,run.landed?run.entryAngle:null,run.params.lift,run.params.drag,run.landed?run.horizontal:null,run.landed?run.chord:null];lines.push(vals.map(v=>v===null?'':v.toFixed(8)).join(',')+','+(s===run.last?run.reason:'flight'));}
  const url=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`ski-jump-${run.params.hill}-${run.params.mass}kg-${run.params.speed}ms.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 new ResizeObserver(render).observe(canvas);
