@@ -1,4 +1,4 @@
-import {mountForceEditor} from './force-editor.js?v=11';
+import {mountForceEditor} from './force-editor.js?v=12';
 import {simulate,atTime,forces,HILLS} from './physics.js?v=9';
 import {parseForceCsv,csvForceProvider} from './csv-forces.js?v=6';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');

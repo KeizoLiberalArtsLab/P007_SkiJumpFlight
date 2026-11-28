@@ -1,3 +1,4 @@
+import {niceAxis} from './graph-axis.js?v=12';
 // Evaluate the ratio after interpolating lift and drag, rather than interpolating ratios.
 export function ratioSeries(data){
  const out=[];for(let i=0;i<data.points.length-1;i++){
@@ -10,10 +11,10 @@ export function drawRatioGraph(data,original){
  const section=document.getElementById('ratioSection');section.hidden=!data;if(!data)return;
  const el=document.getElementById('ratioGraph'),c=el.getContext('2d'),w=el.clientWidth,h=240,dpr=devicePixelRatio||1;
  if(w<1)return;el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
- const values=ratioSeries(data),baseline=original?ratioSeries(original):[],maximum=[...values,...baseline].reduce((m,p)=>Number.isFinite(p.value)?Math.max(m,p.value):m,1)*1.15;
+ const values=ratioSeries(data),baseline=original?ratioSeries(original):[],dataMax=[...values,...baseline].reduce((m,p)=>Number.isFinite(p.value)?Math.max(m,p.value):m,1),axis=niceAxis(dataMax),maximum=axis.max;
  const left=56,right=w-18,top=24,bottom=202,X=t=>left+t/data.end*(right-left),Y=v=>bottom-v/maximum*(bottom-top);
  c.font='11px system-ui';c.fillStyle='#718693';c.textAlign='right';
- for(let i=0;i<=4;i++){const v=maximum*i/4,y=Y(v);c.strokeStyle='#e1e9ee';c.lineWidth=1;c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke();c.fillText(v.toFixed(2),left-8,y+4);}
+ for(const v of axis.ticks){const y=Y(v);c.strokeStyle='#e1e9ee';c.lineWidth=1;c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke();c.fillText(axis.format(v),left-8,y+4);}
  c.textAlign='center';for(let i=0;i<=4;i++){const t=data.end*i/4,x=X(t);c.strokeStyle='#e1e9ee';c.beginPath();c.moveTo(x,top);c.lineTo(x,bottom);c.stroke();c.fillText(t.toFixed(2),x,bottom+18);}
  c.textAlign='left';c.fillText('揚抗比（無次元）',left,13);c.textAlign='right';c.fillText('時刻（s）',right,h-3);
  c.strokeStyle='#bca7d0';c.setLineDash([4,4]);c.beginPath();c.moveTo(left,Y(1));c.lineTo(right,Y(1));c.stroke();c.setLineDash([]);
