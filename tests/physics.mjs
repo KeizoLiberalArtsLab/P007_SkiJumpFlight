@@ -26,7 +26,7 @@ assert.throws(()=>simulate({...base,mass:0}));
 console.log('physics: analytical vacuum, perpendicular forces, 3 smooth profiles, exact landing, step convergence, future time functions and incomplete-flight handling passed');
 
 // Horizontal wind uses relative air velocity, with force magnitudes quadratic in airspeed.
-for(const wind of [-5,0,5]){
+for(const wind of [-3,0,3]){
  const p={...base,wind},v={t:0,vx:25,vy:0},f=forces(v,p);
  assert(Math.abs(f.airVx-(25+wind))<1e-12);
  assert(Math.abs(f.lift-base.lift*((25+wind)/25)**2)<1e-10);
@@ -38,5 +38,5 @@ for(const wind of [-5,0,5]){
 const f25=forces({t:0,vx:25,vy:0},base),f50=forces({t:0,vx:50,vy:0},base);assert.equal(f50.lift,4*f25.lift);
 const zero=forces({t:0,vx:5,vy:0},{...base,wind:-5});assert.equal(zero.lift,0);assert.equal(zero.drag,0);
 assert.equal(competitionDistance(100.24),100);assert.equal(competitionDistance(100.25),100.5);assert.equal(competitionDistance(100.74),100.5);assert.equal(competitionDistance(100.75),101);
-assert.throws(()=>simulate({...base,wind:6}));
+assert.throws(()=>simulate({...base,wind:3.1}));
 console.log('wind: sign, quadratic scaling, zero airspeed, lift orthogonality and drag dissipation, vacuum invariance, convergence and 0.5 m distance rounding passed');

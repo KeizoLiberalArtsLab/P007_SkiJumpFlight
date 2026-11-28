@@ -51,7 +51,7 @@ export function initialVelocity(p){
 export function simulate(p,{dt=.01,maxTime=30,provider=aerodynamicForces(p)}={}){
  for(const k of ['mass','speed','lift','drag'])if(!Number.isFinite(p[k]))throw Error('すべてのパラメータに数値を入力してください。');
  if(p.mass<40||p.mass>120||p.speed<10||p.speed>40||p.lift<0||p.lift>1000||p.drag<0||p.drag>600)throw Error('入力範囲を確認してください。');
- if(!Number.isFinite(p.wind??0)||Math.abs(p.wind??0)>5)throw Error('自然風は−5〜+5 m/sで入力してください。');
+ if(!Number.isFinite(p.wind??0)||Math.abs(p.wind??0)>3)throw Error('自然風は−3〜+3 m/sで入力してください。');
  const hill=makeHill(p.hill);let s={t:0,x:0,y:0,...initialVelocity(p)};
  const samples=[s];let reason='time';
  while(s.t<maxTime-1e-9){
