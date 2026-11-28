@@ -1,8 +1,10 @@
+import {mountForceEditor} from './force-editor.js?v=7';
 import {simulate,atTime,forces,HILLS} from './physics.js?v=3';
 import {parseForceCsv,csvForceProvider} from './csv-forces.js?v=6';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');
 let run=null,current=0,playing=false,lastFrame=0;
-let csvData=null,csvName='',importVersion=0;
+let csvData=null,csvOriginal=null,csvName='',importVersion=0;
+const forceEditor=mountForceEditor({getData:()=>$('forceMode').value==='csv'?csvData:null,getOriginal:()=>csvOriginal,onChange:update});
 const defaults={hill:'normal',mass:70,speed:24,lift:290,drag:250,wind:0};
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
 function inputs(){const p={hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag','wind'].map(k=>[k,$(k).valueAsNumber]))};p.forceMode=$('forceMode').value==='csv'?(csvData?.kind==='area'?'csv-area':'csv-force'):'reference';if(p.forceMode!=='reference'){p.lift=defaults.lift;p.drag=defaults.drag;}return p;}
@@ -12,7 +14,7 @@ function syncForceUi(){
  $('forceModelNote').textContent=!csv?'FL・Fdは対気速度25 m/sでの基準値です。実際の力は対気速度の2乗で変化します。初速は下向き10°、踏切の蹴り上げは省略しています。':csvData?.kind==='area'?'面積CSVのL・Dから、空気密度1.15 kg/m³と現在の対気速度で揚力・抗力を計算します。':'力CSVのFL・Fd[N]を時刻の関数としてそのまま使用します。速度2乗の補正は重ねず、自然風は力の向きにだけ反映します。';
 }
 function applyCsv(text,name){
- const parsed=parseForceCsv(text);csvData=parsed;csvName=name;$('forceMode').value='csv';$('csvError').textContent='';
+ const parsed=parseForceCsv(text);csvData=parsed;csvOriginal=structuredClone(parsed);$('editReadout').textContent='';csvName=name;$('forceMode').value='csv';$('csvError').textContent='';
  $('csvInfo').textContent=`${csvName} ／ ${parsed.points.length}行 ／ 0〜${parsed.end.toFixed(2)}秒 ／ ${parsed.kind==='area'?'面積[m²]':'力[N]'}`;
  update();
 }
@@ -20,7 +22,7 @@ $('forceMode').addEventListener('change',update);$('csvEndMode').addEventListene
 $('forceCsv').addEventListener('change',async()=>{const file=$('forceCsv').files[0],version=++importVersion;if(!file)return;try{if(file.size>5_000_000)throw Error('CSVは5 MB以下にしてください。');const text=await file.text();if(version!==importVersion)return;applyCsv(text,file.name);}catch(e){if(version===importVersion)$('csvError').textContent=e.message+(csvData?' 前に読み込んだCSVを引き続き使用しています。':'');}});
 $('loadPaperSample').addEventListener('click',async()=>{const version=++importVersion;try{$('loadPaperSample').disabled=true;const r=await fetch('samples/schmoelzer-2002-model-a-reconstructed-forces.csv');if(!r.ok)throw Error('サンプルを取得できませんでした。');const text=await r.text();if(version!==importVersion)return;applyCsv(text,'論文Table 4(a)から再計算したFL・Fd');$('forceCsv').value='';}catch(e){if(version===importVersion)$('csvError').textContent=e.message;}finally{$('loadPaperSample').disabled=false;}});
 function update(){
- playing=false;$('play').textContent='飛行を再生';current=0;syncForceUi();
+ playing=false;$('play').textContent='飛行を再生';current=0;syncForceUi();forceEditor.draw();
  try{
   const p=inputs();
   if(p.forceMode!=='reference'&&!csvData)throw Error('時刻・揚力・抗力のCSVを選択するか、論文サンプルを読み込んでください。');
