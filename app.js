@@ -1,17 +1,17 @@
 import {mountForceEditor} from './force-editor.js?v=7';
-import {simulate,atTime,forces,HILLS} from './physics.js?v=3';
+import {simulate,atTime,forces,HILLS} from './physics.js?v=8';
 import {parseForceCsv,csvForceProvider} from './csv-forces.js?v=6';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');
 let run=null,current=0,playing=false,lastFrame=0;
 let csvData=null,csvOriginal=null,csvName='',importVersion=0;
 const forceEditor=mountForceEditor({getData:()=>$('forceMode').value==='csv'?csvData:null,getOriginal:()=>csvOriginal,onChange:update});
-const defaults={hill:'normal',mass:70,speed:24,lift:290,drag:250,wind:0};
+const defaults={hill:'normal',mass:70,speed:24,lift:290,drag:250,wind:0,rampAngle:10,jumpSpeed:2.5};
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
-function inputs(){const p={hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag','wind'].map(k=>[k,$(k).valueAsNumber]))};p.forceMode=$('forceMode').value==='csv'?(csvData?.kind==='area'?'csv-area':'csv-force'):'reference';if(p.forceMode!=='reference'){p.lift=defaults.lift;p.drag=defaults.drag;}return p;}
+function inputs(){const p={hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag','wind','rampAngle','jumpSpeed'].map(k=>[k,$(k).valueAsNumber]))};p.forceMode=$('forceMode').value==='csv'?(csvData?.kind==='area'?'csv-area':'csv-force'):'reference';if(p.forceMode!=='reference'){p.lift=defaults.lift;p.drag=defaults.drag;}return p;}
 function syncForceUi(){
  const csv=$('forceMode').value==='csv';$('baseForces').hidden=csv;$('csvForces').hidden=!csv;
  for(const k of ['lift','drag','liftRange','dragRange'])$(k).disabled=csv;
- $('forceModelNote').textContent=!csv?'FL・Fdは対気速度25 m/sでの基準値です。実際の力は対気速度の2乗で変化します。初速は下向き10°、踏切の蹴り上げは省略しています。':csvData?.kind==='area'?'面積CSVのL・Dから、空気密度1.15 kg/m³と現在の対気速度で揚力・抗力を計算します。':'力CSVのFL・Fd[N]を時刻の関数としてそのまま使用します。速度2乗の補正は重ねず、自然風は力の向きにだけ反映します。';
+ $('forceModelNote').textContent=!csv?'FL・Fdは対気速度25 m/sでの基準値です。実際の力は対気速度の2乗で変化します。助走速度に、踏切台に垂直な蹴り上げ速度を加えます。':csvData?.kind==='area'?'面積CSVのL・Dから、空気密度1.15 kg/m³と現在の対気速度で揚力・抗力を計算します。':'力CSVのFL・Fd[N]を時刻の関数としてそのまま使用します。速度2乗の補正は重ねず、自然風は力の向きにだけ反映します。';
 }
 function applyCsv(text,name){
  const parsed=parseForceCsv(text);csvData=parsed;csvOriginal=structuredClone(parsed);$('editReadout').textContent='';csvName=name;$('forceMode').value='csv';$('csvError').textContent='';
@@ -21,6 +21,13 @@ function applyCsv(text,name){
 $('forceMode').addEventListener('change',update);$('csvEndMode').addEventListener('change',update);
 $('forceCsv').addEventListener('change',async()=>{const file=$('forceCsv').files[0],version=++importVersion;if(!file)return;try{if(file.size>5_000_000)throw Error('CSVは5 MB以下にしてください。');const text=await file.text();if(version!==importVersion)return;applyCsv(text,file.name);}catch(e){if(version===importVersion)$('csvError').textContent=e.message+(csvData?' 前に読み込んだCSVを引き続き使用しています。':'');}});
 $('loadPaperSample').addEventListener('click',async()=>{const version=++importVersion;try{$('loadPaperSample').disabled=true;const r=await fetch('samples/schmoelzer-2002-model-a-reconstructed-forces.csv');if(!r.ok)throw Error('サンプルを取得できませんでした。');const text=await r.text();if(version!==importVersion)return;applyCsv(text,'論文Table 4(a)から再計算したFL・Fd');$('forceCsv').value='';}catch(e){if(version===importVersion)$('csvError').textContent=e.message;}finally{$('loadPaperSample').disabled=false;}});
+$('paperPreset').addEventListener('click',async()=>{
+ const version=++importVersion;$('paperPreset').disabled=true;
+ try{const r=await fetch('samples/schmoelzer-2002-table4a-areas.csv');if(!r.ok)throw Error('論文データを取得できませんでした。');const text=await r.text();parseForceCsv(text);if(version!==importVersion)return;
+ for(const [k,v]of Object.entries({mass:65,speed:26,wind:0,rampAngle:11,jumpSpeed:2.5}))$(k).value=v;
+ document.querySelector('[name=hill][value=sapporo]').checked=true;$('csvEndMode').value='hold';applyCsv(text,'論文Table 4(a)：L・D面積データ');$('forceCsv').value='';
+ }catch(e){if(version===importVersion)$('error').textContent=e.message;}finally{$('paperPreset').disabled=false;}
+});
 function update(){
  playing=false;$('play').textContent='飛行を再生';current=0;syncForceUi();forceEditor.draw();
  try{
@@ -29,9 +36,10 @@ function update(){
   const csv=p.forceMode!=='reference',options=csv?{provider:csvForceProvider(csvData,p),maxTime:$('csvEndMode').value==='stop'?Math.min(30,csvData.end):30}:{};
   run=simulate(p,options);run.csvEnd=csv?csvData.end:null;run.csvEndMode=csv?$('csvEndMode').value:null;
   if(csv&&run.reason==='time'&&$('csvEndMode').value==='stop'&&csvData.end<=30)run.reason='csvEnd';
-  for(const k of ['mass','speed','lift','drag','wind'])$(k+'Range').value=p[k];
+  for(const k of ['mass','speed','lift','drag','wind','rampAngle','jumpSpeed'])$(k+'Range').value=p[k];
   $('error').textContent='';$('kmh').textContent=`${n(p.speed*3.6)} km/h`;
-  $('hillTitle').textContent=`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
+  $('hsLegend').textContent=run.hill.paper?'着地区間の移行点':'HS点';
+  $('hillTitle').textContent=run.hill.paper?'札幌 K120 · 原著パラメータから復元':`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
   $('timeRange').max=run.duration;$('timeRange').value=0;
   $('distance').textContent=run.landed?n(run.competitionDistance):'—';
   $('windBanner').textContent=p.wind>0?`自然風：向かい風 ${n(p.wind)} m/s（空気は左へ）`:p.wind<0?`自然風：追い風 ${n(-p.wind)} m/s（空気は右へ）`:'自然風：無風';
@@ -46,11 +54,11 @@ function update(){
  }
  render();
 }
-for(const k of ['mass','speed','lift','drag','wind']){
+for(const k of ['mass','speed','lift','drag','wind','rampAngle','jumpSpeed']){
  $(k).addEventListener('input',update);$(k+'Range').addEventListener('input',()=>{$(k).value=$(k+'Range').value;update();});
 }
 document.querySelectorAll('[name=hill]').forEach(e=>e.addEventListener('change',update));
-$('reset').onclick=()=>{++importVersion;$('forceMode').value='reference';$('csvError').textContent='';document.querySelector('[name=hill][value=normal]').checked=true;for(const k of ['mass','speed','lift','drag','wind'])$(k).value=defaults[k];update();};
+$('reset').onclick=()=>{++importVersion;$('forceMode').value='reference';$('csvError').textContent='';document.querySelector('[name=hill][value=normal]').checked=true;for(const k of ['mass','speed','lift','drag','wind','rampAngle','jumpSpeed'])$(k).value=defaults[k];update();};
 $('play').onclick=()=>{if(!run)return;if(current>=run.duration)current=0;playing=!playing;$('play').textContent=playing?'一時停止':'飛行を再生';lastFrame=performance.now();render();};
 $('restart').onclick=()=>{playing=false;current=0;$('play').textContent='飛行を再生';render();};
 $('timeRange').addEventListener('input',()=>{playing=false;current=$('timeRange').valueAsNumber;if(run&&current>=run.duration-1e-8)current=run.duration;$('play').textContent='飛行を再生';render();});
@@ -86,10 +94,10 @@ function render(){
  // Ground fill and profile, both drawn in the same metric scale as the trajectory.
  ctx.beginPath();ctx.moveTo(X(0),Y(hill.ground(0)));for(let x=0;x<=xMax;x+=.5)ctx.lineTo(X(x),Y(hill.ground(x)));ctx.lineTo(X(xMax),h-bottom);ctx.lineTo(X(0),h-bottom);ctx.closePath();ctx.fillStyle='#eaf0ed';ctx.fill();
  ctx.beginPath();for(let x=0;x<=xMax;x+=.5){if(x===0)ctx.moveTo(X(x),Y(hill.ground(x)));else ctx.lineTo(X(x),Y(hill.ground(x)));}ctx.strokeStyle='#7a9189';ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.stroke();
- ctx.beginPath();ctx.moveTo(X(-12),Y(12*Math.tan(10*Math.PI/180)));ctx.lineTo(X(0),Y(0));ctx.strokeStyle='#657e88';ctx.lineWidth=3;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(X(-12),Y(12*Math.tan(run.params.rampAngle*Math.PI/180)));ctx.lineTo(X(0),Y(0));ctx.strokeStyle='#657e88';ctx.lineWidth=3;ctx.stroke();
  ctx.strokeStyle='#a4d3ca';ctx.lineWidth=2;path(run.samples,X,Y);
  const now=atTime(run,current),past=run.samples.filter(p=>p.t<=current);past.push(now);ctx.strokeStyle='#168e7c';ctx.lineWidth=2.6;path(past,X,Y);
- for(const [p,text,color]of [[{x:hill.kx,y:hill.ky},'K','#b98536'],[hill.L,'HS','#657cad']]){ctx.beginPath();ctx.arc(X(p.x),Y(p.y),3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.font='600 11px system-ui';label(text,X(p.x),Y(p.y)+17,color,'center');}
+ for(const [p,text,color]of [[{x:hill.kx,y:hill.ky},'K','#b98536'],[hill.L,hill.paper?'移行点':'HS','#657cad']]){ctx.beginPath();ctx.arc(X(p.x),Y(p.y),3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.font='600 11px system-ui';label(text,X(p.x),Y(p.y)+17,color,'center');}
  if(run.landed){ctx.beginPath();ctx.arc(X(run.last.x),Y(run.last.y),4,0,Math.PI*2);ctx.strokeStyle='#178672';ctx.lineWidth=1.5;ctx.stroke();}
  const bx=X(now.x),by=Y(now.y);
  if($('showForces').checked){const f=forces(now,run.params,run.provider);arrow(bx,by,f.gx,f.gy,'#bc6255','mg');arrow(bx,by,f.dx,f.dy,'#3b70a1','Fd');arrow(bx,by,f.lx,f.ly,'#188776','FL');}
@@ -103,8 +111,8 @@ function render(){
  canvas.setAttribute('aria-label',`${hill.name}の飛行軌跡。${run.landed?`飛距離${n(run.competitionDistance)}m。`:'この条件では着地結果はありません。'}現在${n(current,2)}秒。`);
 }
 $('csv').onclick=()=>{
- if(!run)return;const lines=['time_s,x_m,y_m,vx_m_s,vy_m_s,speed_m_s,lift_N,drag_N,weight_N,headwind_m_s,air_speed_m_s,chord_m,hill_distance_m,competition_distance_m,flight_time_s,landing_speed_m_s,entry_angle_deg,reference_lift_N,reference_drag_N,landing_horizontal_distance_m,landing_chord_distance_m,force_mode,csv_end_mode,status'];
- for(const s of run.samples){const f=forces(s,run.params,run.provider);const vals=[s.t,s.x,s.y,s.vx,s.vy,Math.hypot(s.vx,s.vy),f.lift,f.drag,run.params.mass*9.81,run.params.wind??0,f.airSpeed,Math.hypot(s.x,s.y),run.landed?run.distance:null,run.competitionDistance,run.landed?run.duration:null,run.landed?run.landingSpeed:null,run.landed?run.entryAngle:null,run.params.forceMode==='reference'?run.params.lift:null,run.params.forceMode==='reference'?run.params.drag:null,run.landed?run.horizontal:null,run.landed?run.chord:null];lines.push(vals.map(v=>v===null?'':v.toFixed(8)).join(',')+','+run.params.forceMode+','+(run.csvEndMode??'')+','+(s===run.last?run.reason:'flight'));}
+ if(!run)return;const lines=['time_s,x_m,y_m,vx_m_s,vy_m_s,speed_m_s,lift_N,drag_N,weight_N,headwind_m_s,air_speed_m_s,chord_m,hill_distance_m,competition_distance_m,flight_time_s,landing_speed_m_s,entry_angle_deg,reference_lift_N,reference_drag_N,landing_horizontal_distance_m,landing_chord_distance_m,ramp_angle_deg,jump_speed_m_s,air_density_kg_m3,force_mode,csv_end_mode,status'];
+ for(const s of run.samples){const f=forces(s,run.params,run.provider);const vals=[s.t,s.x,s.y,s.vx,s.vy,Math.hypot(s.vx,s.vy),f.lift,f.drag,run.params.mass*9.81,run.params.wind??0,f.airSpeed,Math.hypot(s.x,s.y),run.landed?run.distance:null,run.competitionDistance,run.landed?run.duration:null,run.landed?run.landingSpeed:null,run.landed?run.entryAngle:null,run.params.forceMode==='reference'?run.params.lift:null,run.params.forceMode==='reference'?run.params.drag:null,run.landed?run.horizontal:null,run.landed?run.chord:null,run.params.rampAngle,run.params.jumpSpeed,run.params.forceMode==='csv-area'?1.15:null];lines.push(vals.map(v=>v===null?'':v.toFixed(8)).join(',')+','+run.params.forceMode+','+(run.csvEndMode??'')+','+(s===run.last?run.reason:'flight'));}
  const url=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`ski-jump-${run.params.hill}-${run.params.mass}kg-${run.params.speed}ms.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 new ResizeObserver(render).observe(canvas);

@@ -1,3 +1,4 @@
+import {makePaperHill} from './paper-hill.js';
 export const REFERENCE_AIRSPEED=25;
 export const G=9.81, TAKEOFF_ANGLE=-10*Math.PI/180;
 export const HILLS={
@@ -10,6 +11,7 @@ export function hermite(x,x0,y0,m0,x1,y1,m1){const h=x1-x0,t=(x-x0)/h;return(2*t
 // Teaching profiles: a smooth knoll, circular landing zone, smooth transition and flat outrun.
 // These are not certified hill designs. K anchors a slope-based distance scale.
 export function makeHill(id){
+ if(id==='sapporo')return makePaperHill();
  const h=HILLS[id];if(!h)throw Error('ジャンプ台を選択してください。');
  const kx=h.k/1.005/Math.hypot(1,h.ratio),kz=kx*h.ratio,b=rad(h.beta),r=3.3*h.k,bp=b+rad(2);
  const circle=angle=>({x:kx+r*(Math.sin(b)-Math.sin(angle)),z:kz+r*(Math.cos(angle)-Math.cos(b))});
@@ -41,11 +43,16 @@ export function step(s,dt,p,provider){
  const a=derivative(s,p,provider),b=derivative(add(s,a,dt/2),p,provider),c=derivative(add(s,b,dt/2),p,provider),d=derivative(add(s,c,dt),p,provider);
  const next={t:s.t+dt};for(const k of ['x','y','vx','vy'])next[k]=s[k]+dt/6*(a[k]+2*b[k]+2*c[k]+d[k]);return next;
 }
+export function initialVelocity(p){
+ const angle=p.rampAngle??10,jump=p.jumpSpeed??0;
+ if(!Number.isFinite(angle)||angle<0||angle>20||!Number.isFinite(jump)||jump<0||jump>5)throw Error('踏切斜度は0〜20°、蹴り上げ速度は0〜5 m/sにしてください。');
+ const a=angle*Math.PI/180;return{vx:p.speed*Math.cos(a)+jump*Math.sin(a),vy:-p.speed*Math.sin(a)+jump*Math.cos(a)};
+}
 export function simulate(p,{dt=.01,maxTime=30,provider=aerodynamicForces(p)}={}){
  for(const k of ['mass','speed','lift','drag'])if(!Number.isFinite(p[k]))throw Error('すべてのパラメータに数値を入力してください。');
  if(p.mass<40||p.mass>120||p.speed<10||p.speed>40||p.lift<0||p.lift>1000||p.drag<0||p.drag>600)throw Error('入力範囲を確認してください。');
  if(!Number.isFinite(p.wind??0)||Math.abs(p.wind??0)>5)throw Error('自然風は−5〜+5 m/sで入力してください。');
- const hill=makeHill(p.hill);let s={t:0,x:0,y:0,vx:p.speed*Math.cos(TAKEOFF_ANGLE),vy:p.speed*Math.sin(TAKEOFF_ANGLE)};
+ const hill=makeHill(p.hill);let s={t:0,x:0,y:0,...initialVelocity(p)};
  const samples=[s];let reason='time';
  while(s.t<maxTime-1e-9){
   const h=Math.min(dt,maxTime-s.t),next=step(s,h,p,provider);
