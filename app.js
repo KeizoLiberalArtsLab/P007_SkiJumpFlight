@@ -14,7 +14,7 @@ function update(){
   $('timeRange').max=run.duration;$('timeRange').value=0;
   $('distance').textContent=run.landed?n(run.competitionDistance):'—';
   $('windBanner').textContent=p.wind>0?`自然風：向かい風 ${n(p.wind)} m/s（空気は左へ）`:p.wind<0?`自然風：追い風 ${n(-p.wind)} m/s（空気は右へ）`:'自然風：無風';
-  $('message').textContent=run.reason==='time'?'30秒以内に着地しませんでした。表示は30秒までの軌跡です。':run.reason==='stalled'?'前進が止まるため計算を終了しました。一定の空気力という仮定では、この先を扱いません。':run.last.x>run.hill.U.x?'この設定では、斜面の先の平坦なアウトランに到達します。':'';
+  $('message').textContent=run.reason==='time'?'30秒以内に着地しませんでした。表示は30秒までの軌跡です。':run.reason==='stalled'?'前進が止まるため計算を終了しました。この前進飛行モデルでは、この先を扱いません。':run.last.x>run.hill.U.x?'この設定では、斜面の先の平坦なアウトランに到達します。':'';
   $('status').className=run.landed?'badge':'badge incomplete';
   $('play').disabled=$('restart').disabled=$('csv').disabled=$('timeRange').disabled=false;
  }catch(e){
