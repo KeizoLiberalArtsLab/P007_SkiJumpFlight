@@ -1,1 +1,8 @@
-{"name":"p007-ski-jump-flight","private":true,"type":"module","scripts":{"test":"node tests/physics.mjs"}}
+{
+  "name": "p007-ski-jump-flight",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/physics.mjs && node tests/csv-forces.mjs"
+  }
+}
