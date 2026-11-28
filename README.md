@@ -6,7 +6,7 @@
 
 **[スキージャンプ飛行ラボを開く](https://keizoliberalartslab.github.io/P007_SkiJumpFlight/)**
 
-ログイン・インストール不要。計算と描画はブラウザ内で行います。
+上記が配布用の公開URLです。PC・スマートフォンから、ログイン・インストール不要で利用できます。計算と描画はブラウザ内で行います。
 
 初期値：基準揚力290 N、基準抗力250 N（対気速度25 m/sでの値）。「初期条件に戻す」でもこの値に戻ります。
 
@@ -62,7 +62,7 @@ K点の初期水平座標は2018年設計資料の距離近似を参考に設定
 ## 資料
 
 - [FIS ICR 第415.1・432条：距離目盛と飛距離計測](https://assets.fis-ski.com/f/252177/x/c67426c343/icr-ski-jumping-2024_e_clean.pdf)
-- [FIS Construction Norm 2018](https://assets.fis-ski.com/f/252177/5ba64e29f2/construction-norm-2018-2.pdf)
+- FIS Construction Norm 2018：[同梱の参考資料PDF](construction-norm-2018-2.pdf) ／ [FIS公開元](https://assets.fis-ski.com/f/252177/5ba64e29f2/construction-norm-2018-2.pdf)
 - [Schmölzer & Müller (2002), The importance of being light: aerodynamic forces and weight in ski jumping](https://doi.org/10.1016/S0021-9290(02)00066-0)
 
 論文Table 4(a)に基づくサンプルを同梱しています。参照ジャンプの飛距離を再現するものではありません。初期値は学習用の仮定です。ジャンパーは従来の模式マークのままで、追加の画像は使用していません。北翔大学ロゴはユーザー提供素材です。
