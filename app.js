@@ -32,7 +32,7 @@ document.querySelectorAll('[name=hill]').forEach(e=>e.addEventListener('change',
 $('reset').onclick=()=>{document.querySelector('[name=hill][value=normal]').checked=true;for(const k of ['mass','speed','lift','drag'])$(k).value=defaults[k];update();};
 $('play').onclick=()=>{if(!run)return;if(current>=run.duration)current=0;playing=!playing;$('play').textContent=playing?'一時停止':'飛行を再生';lastFrame=performance.now();render();};
 $('restart').onclick=()=>{playing=false;current=0;$('play').textContent='飛行を再生';render();};
-$('timeRange').addEventListener('input',()=>{playing=false;current=$('timeRange').valueAsNumber;$('play').textContent='飛行を再生';render();});
+$('timeRange').addEventListener('input',()=>{playing=false;current=$('timeRange').valueAsNumber;if(run&&current>=run.duration-1e-8)current=run.duration;$('play').textContent='飛行を再生';render();});
 for(const id of ['showVacuum','showForces'])$(id).onchange=render;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){playing=false;$('play').textContent='飛行を再生';}});
 function niceStep(span){const raw=span/6,pow=10**Math.floor(Math.log10(raw)),f=raw/pow;return(f<=1?1:f<=2?2:f<=5?5:10)*pow;}
