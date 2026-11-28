@@ -1,13 +1,13 @@
 import {simulate,atTime,forces,HILLS} from './physics.js?v=3';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');
-let run=null,vacuum=null,current=0,playing=false,lastFrame=0;
+let run=null,current=0,playing=false,lastFrame=0;
 const defaults={hill:'normal',mass:70,speed:24,lift:290,drag:250,wind:0};
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
 function inputs(){return{hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag','wind'].map(k=>[k,$(k).valueAsNumber]))};}
 function update(){
  playing=false;$('play').textContent='飛行を再生';current=0;
  try{
-  const p=inputs();run=simulate(p);vacuum=simulate({...p,lift:0,drag:0});
+  const p=inputs();run=simulate(p);
   for(const k of ['mass','speed','lift','drag','wind'])$(k+'Range').value=p[k];
   $('error').textContent='';$('kmh').textContent=`${n(p.speed*3.6)} km/h`;
   $('hillTitle').textContent=`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
@@ -18,7 +18,7 @@ function update(){
   $('status').className=run.landed?'badge':'badge incomplete';
   $('play').disabled=$('restart').disabled=$('csv').disabled=$('timeRange').disabled=false;
  }catch(e){
-  run=null;vacuum=null;$('error').textContent=e.message;$('message').textContent='';$('status').textContent='入力を確認';
+  run=null;$('error').textContent=e.message;$('message').textContent='';$('status').textContent='入力を確認';
   $('distance').textContent='—';$('time').textContent='—';$('windBanner').textContent='自然風：入力を確認';
   $('play').disabled=$('restart').disabled=$('csv').disabled=$('timeRange').disabled=true;
  }
@@ -32,7 +32,7 @@ $('reset').onclick=()=>{document.querySelector('[name=hill][value=normal]').chec
 $('play').onclick=()=>{if(!run)return;if(current>=run.duration)current=0;playing=!playing;$('play').textContent=playing?'一時停止':'飛行を再生';lastFrame=performance.now();render();};
 $('restart').onclick=()=>{playing=false;current=0;$('play').textContent='飛行を再生';render();};
 $('timeRange').addEventListener('input',()=>{playing=false;current=$('timeRange').valueAsNumber;if(run&&current>=run.duration-1e-8)current=run.duration;$('play').textContent='飛行を再生';render();});
-for(const id of ['showVacuum','showForces'])$(id).onchange=render;
+$('showForces').onchange=render;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){playing=false;$('play').textContent='飛行を再生';}});
 function niceStep(span){const raw=span/6,pow=10**Math.floor(Math.log10(raw)),f=raw/pow;return(f<=1?1:f<=2?2:f<=5?5:10)*pow;}
 function path(points,X,Y){ctx.beginPath();for(let i=0;i<points.length;i++){const s=points[i];if(i)ctx.lineTo(X(s.x),Y(s.y));else ctx.moveTo(X(s.x),Y(s.y));}ctx.stroke();}
@@ -49,8 +49,8 @@ function render(){
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#fcfdfe';ctx.fillRect(0,0,w,h);
  if(!run){ctx.font='14px system-ui';label('条件を入力すると軌跡を表示します。',w/2,h/2,'#8b9fa9','center');return;}
- const hill=run.hill,showVac=$('showVacuum').checked;
- const points=showVac?[...run.samples,...vacuum.samples]:run.samples;
+ const hill=run.hill;
+ const points=run.samples;
  const xMin=-16,xMax=Math.max(hill.end,...points.map(s=>s.x))+10;
  const yMax=Math.max(8,...points.map(s=>s.y))+10,yMin=Math.min(hill.ground(hill.end),...points.map(s=>s.y))-10;
  const left=w<500?48:58,right=20,top=30,bottom=43,scale=Math.min((w-left-right)/(xMax-xMin),(h-top-bottom)/(yMax-yMin));
@@ -65,7 +65,6 @@ function render(){
  ctx.beginPath();ctx.moveTo(X(0),Y(hill.ground(0)));for(let x=0;x<=xMax;x+=.5)ctx.lineTo(X(x),Y(hill.ground(x)));ctx.lineTo(X(xMax),h-bottom);ctx.lineTo(X(0),h-bottom);ctx.closePath();ctx.fillStyle='#eaf0ed';ctx.fill();
  ctx.beginPath();for(let x=0;x<=xMax;x+=.5){if(x===0)ctx.moveTo(X(x),Y(hill.ground(x)));else ctx.lineTo(X(x),Y(hill.ground(x)));}ctx.strokeStyle='#7a9189';ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.stroke();
  ctx.beginPath();ctx.moveTo(X(-12),Y(12*Math.tan(10*Math.PI/180)));ctx.lineTo(X(0),Y(0));ctx.strokeStyle='#657e88';ctx.lineWidth=3;ctx.stroke();
- if(showVac){ctx.setLineDash([5,5]);ctx.strokeStyle='#9faeb7';ctx.lineWidth=1.5;path(vacuum.samples,X,Y);ctx.setLineDash([]);}
  ctx.strokeStyle='#a4d3ca';ctx.lineWidth=2;path(run.samples,X,Y);
  const now=atTime(run,current),past=run.samples.filter(p=>p.t<=current);past.push(now);ctx.strokeStyle='#168e7c';ctx.lineWidth=2.6;path(past,X,Y);
  for(const [p,text,color]of [[{x:hill.kx,y:hill.ky},'K','#b98536'],[hill.L,'HS','#657cad']]){ctx.beginPath();ctx.arc(X(p.x),Y(p.y),3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.font='600 11px system-ui';label(text,X(p.x),Y(p.y)+17,color,'center');}
