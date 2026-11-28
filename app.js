@@ -1,7 +1,7 @@
 import {simulate,atTime,forces,HILLS} from './physics.js?v=3';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');
 let run=null,vacuum=null,current=0,playing=false,lastFrame=0;
-const defaults={hill:'normal',mass:70,speed:24,lift:350,drag:100,wind:0};
+const defaults={hill:'normal',mass:70,speed:24,lift:290,drag:250,wind:0};
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
 function inputs(){return{hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag','wind'].map(k=>[k,$(k).valueAsNumber]))};}
 function update(){
