@@ -1,10 +1,10 @@
-import {mountForceEditor} from './force-editor.js?v=7';
+import {mountForceEditor} from './force-editor.js?v=11';
 import {simulate,atTime,forces,HILLS} from './physics.js?v=9';
 import {parseForceCsv,csvForceProvider} from './csv-forces.js?v=6';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');
 let run=null,current=0,playing=false,lastFrame=0;
 let csvData=null,csvOriginal=null,csvName='',importVersion=0;
-const forceEditor=mountForceEditor({getData:()=>$('forceMode').value==='csv'?csvData:null,getOriginal:()=>csvOriginal,onChange:update});
+const forceEditor=mountForceEditor({getData:()=>$('forceMode').value==='csv'?csvData:null,getOriginal:()=>csvOriginal,getComputedData:()=>run?{end:run.duration,points:run.samples.map(s=>({t:s.t,...forces(s,run.params,run.provider)}))}:null,onChange:update});
 const defaults={hill:'large',mass:70,speed:86.4,lift:290,drag:250,rampAngle:10,jumpSpeed:2.5};
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
 function inputs(){if(!$('speed').validity.valid)throw Error('助走速度は36.0〜144.0 km/h、0.1 km/h刻みで入力してください。');if(!$('jumpSpeed').validity.valid)throw Error('蹴り上げ速度は2.0〜3.0 m/s、0.1 m/s刻みで入力してください。');const p={hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag','rampAngle','jumpSpeed'].map(k=>[k,$(k).valueAsNumber]))};p.wind=0;p.speed/=3.6;p.forceMode=$('forceMode').value==='csv'?(csvData?.kind==='area'?'csv-area':'csv-force'):'reference';if(p.forceMode!=='reference'){p.lift=defaults.lift;p.drag=defaults.drag;}return p;}
@@ -29,7 +29,7 @@ $('paperPreset').addEventListener('click',async()=>{
  }catch(e){if(version===importVersion)$('error').textContent=e.message;}finally{$('paperPreset').disabled=false;}
 });
 function update(){
- playing=false;$('play').textContent='飛行を再生';current=0;syncForceUi();forceEditor.draw();
+ playing=false;$('play').textContent='飛行を再生';current=0;syncForceUi();
  try{
   const p=inputs();
   if(p.forceMode!=='reference'&&!csvData)throw Error('時刻・揚力・抗力のCSVを選択するか、論文サンプルを読み込んでください。');
@@ -51,7 +51,7 @@ function update(){
   $('distance').textContent='—';$('time').textContent='—';
   $('play').disabled=$('restart').disabled=$('csv').disabled=$('timeRange').disabled=true;
  }
- render();
+ render();forceEditor.draw();
 }
 for(const k of ['mass','speed','lift','drag','rampAngle','jumpSpeed']){
  $(k).addEventListener('input',update);$(k+'Range').addEventListener('input',()=>{$(k).value=$(k+'Range').value;update();});
