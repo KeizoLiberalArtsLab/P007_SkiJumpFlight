@@ -1,3 +1,4 @@
+import {drawSpeedGraph} from './speed-graph.js?v=22';
 import {mountForceEditor} from './force-editor.js?v=12';
 import {simulate,atTime,forces,HILLS} from './physics.js?v=18';
 import {parseForceCsv,csvForceProvider} from './csv-forces.js?v=6';
@@ -76,6 +77,7 @@ function arrow(x,y,fx,fy,color,name){
  ctx.font='600 11px system-ui';ctx.textAlign=fx<0?'right':'left';ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.strokeText(name,tx+(fx<0?-5:5),ty-3);ctx.fillText(name,tx+(fx<0?-5:5),ty-3);
 }
 function render(){
+ drawSpeedGraph(run,current);
  const box=canvas.getBoundingClientRect(),w=box.width,dpr=window.devicePixelRatio||1;
  let h=box.height,view=null;
  if(run){
@@ -127,5 +129,6 @@ $('csv').onclick=()=>{
  const url=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`ski-jump-${run.params.hill}-${run.params.mass}kg-${run.params.speed}ms.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 new ResizeObserver(render).observe(canvas);
+new ResizeObserver(()=>drawSpeedGraph(run,current)).observe($('speedGraph'));
 function frame(now){if(playing&&run){current=Math.min(run.duration,current+Math.max(0,now-lastFrame)/1000*Number($('rate').value));if(current>=run.duration){playing=false;$('play').textContent='もう一度再生';}render();}lastFrame=now;requestAnimationFrame(frame);}
 update();requestAnimationFrame(frame);
