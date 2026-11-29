@@ -11,3 +11,5 @@
 .hill-select small{display:block;font-size:9px;line-height:1.5}.hill-select span{display:block}.profile-pdf{font-size:11px;display:inline-block;margin-top:3px}
 
 .plot-wrap{position:relative}.plot-distance{position:absolute;top:10px;right:16px;text-align:right;padding:6px 10px;border-radius:8px;background:rgba(252,253,254,.88);pointer-events:none;color:#193047}.plot-distance>span{display:block;font-size:11px;color:#718b98}.plot-distance strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.2}.plot-distance small{font-size:13px;color:#718b98}.speed-details>summary{font-size:15px;font-weight:600;color:#193047}.speed-details[open]>summary{margin-bottom:12px}@media(max-width:500px){.plot-distance{top:6px;right:8px;padding:4px 7px}.plot-distance strong{font-size:25px}.speed-details>summary{font-size:13px}}
+
+.learning-notice{color:#b42318;font-size:13px;line-height:1.9;margin:0 0 24px;padding:12px 16px;background:#fff3f1;border-left:3px solid #d64b40;border-radius:0 8px 8px 0}.learning-notice strong{font-weight:700}@media(max-width:500px){.learning-notice{font-size:12px;padding:10px 12px}}
