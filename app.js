@@ -76,23 +76,33 @@ function arrow(x,y,fx,fy,color,name){
  ctx.font='600 11px system-ui';ctx.textAlign=fx<0?'right':'left';ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.strokeText(name,tx+(fx<0?-5:5),ty-3);ctx.fillText(name,tx+(fx<0?-5:5),ty-3);
 }
 function render(){
- const box=canvas.getBoundingClientRect(),w=box.width,h=box.height,dpr=window.devicePixelRatio||1;
+ const box=canvas.getBoundingClientRect(),w=box.width,dpr=window.devicePixelRatio||1;
+ let h=box.height,view=null;
+ if(run){
+  const hill=run.hill,points=run.samples,xMin=-16,xMax=Math.max(hill.end,...points.map(s=>s.x))+10;
+  const lowest=Math.min(hill.ground(xMax),...points.map(s=>s.y)),highest=Math.max(0,...points.map(s=>s.y));
+  const sy=niceStep(Math.max(20,highest-lowest+10));
+  const yMin=Math.floor((lowest-2)/sy)*sy,yMax=Math.ceil((highest+5)/sy)*sy;
+  const left=w<500?48:58,right=20,top=30,bottom=43;
+  // Keep equal metre scales, but shrink the canvas to the actual vertical range.
+  const scale=Math.min((w-left-right)/(xMax-xMin),((w<500?340:410)-top-bottom)/(yMax-yMin));
+  h=Math.ceil(top+bottom+scale*(yMax-yMin));
+  if(canvas.style.height!==h+'px')canvas.style.height=h+'px';
+  view={hill,points,xMin,xMax,yMin,yMax,left,right,top,bottom,scale,sy};
+ }
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#fcfdfe';ctx.fillRect(0,0,w,h);
  if(!run){ctx.font='14px system-ui';label('条件を入力すると軌跡を表示します。',w/2,h/2,'#8b9fa9','center');return;}
- const hill=run.hill;
- const points=run.samples;
- const xMin=-16,xMax=Math.max(hill.end,...points.map(s=>s.x))+10;
- const yMax=Math.max(8,...points.map(s=>s.y))+10,yMin=Math.min(hill.ground(hill.end),...points.map(s=>s.y))-10;
- const left=w<500?48:58,right=20,top=30,bottom=43,scale=Math.min((w-left-right)/(xMax-xMin),(h-top-bottom)/(yMax-yMin));
- const px=left,py=top+(h-top-bottom-scale*(yMax-yMin))/2;
+ const {hill,points,xMin,xMax,yMin,yMax,left,right,top,bottom,scale,sy}=view;
+ const px=left,py=top;
  const X=x=>px+(x-xMin)*scale,Y=y=>py+(yMax-y)*scale;
  ctx.save();ctx.beginPath();ctx.rect(left,top,w-left-right,h-top-bottom);ctx.clip();
  ctx.font='11px system-ui';ctx.lineWidth=1;ctx.strokeStyle='#e6edf1';
- const sx=niceStep(xMax-xMin),sy=niceStep(yMax-yMin);
+ const sx=niceStep(xMax-xMin);
  for(let x=0;x<=xMax;x+=sx){ctx.beginPath();ctx.moveTo(X(x),top);ctx.lineTo(X(x),h-bottom);ctx.stroke();}
  for(let y=Math.ceil(yMin/sy)*sy;y<=yMax;y+=sy){ctx.beginPath();ctx.moveTo(left,Y(y));ctx.lineTo(w-right,Y(y));ctx.stroke();}
- // Hill outline in the same metric scale as the trajectory; no ground fill.
+ // Restore the ground shading, clipped at the compact vertical axis limit.
+ ctx.beginPath();ctx.moveTo(X(0),Y(hill.ground(0)));for(let x=0;x<=xMax;x+=.5)ctx.lineTo(X(x),Y(hill.ground(x)));ctx.lineTo(X(xMax),h-bottom);ctx.lineTo(X(0),h-bottom);ctx.closePath();ctx.fillStyle='#eaf0ed';ctx.fill();
  ctx.beginPath();for(let x=0;x<=xMax;x+=.5){if(x===0)ctx.moveTo(X(x),Y(hill.ground(x)));else ctx.lineTo(X(x),Y(hill.ground(x)));}ctx.strokeStyle='#7a9189';ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.stroke();
  ctx.beginPath();ctx.moveTo(X(-12),Y(12*Math.tan(run.params.rampAngle*Math.PI/180)));ctx.lineTo(X(0),Y(0));ctx.strokeStyle='#657e88';ctx.lineWidth=3;ctx.stroke();
  ctx.strokeStyle='#a4d3ca';ctx.lineWidth=2;path(run.samples,X,Y);
@@ -109,7 +119,7 @@ function render(){
  ctx.font='11px system-ui';label('踏切点からの高さ (m)',left,15,'#8197a3');label('水平距離 x (m)',w-right,h-7,'#8197a3','right');
  $('time').textContent=`${n(current,2)} s`;$('timeRange').value=current;
  $('status').textContent=playing?'再生中':current>=run.duration?(run.landed?'着地':run.reason==='stalled'?'前進停止':run.reason==='csvEnd'?'CSV終端':'30秒で終了'):'計算済み';
- canvas.setAttribute('aria-label',`${hill.name}の飛行軌跡。${run.landed?`飛距離${n(run.competitionDistance)}m。`:'この条件では着地結果はありません。'}現在${n(current,2)}秒。`);
+ canvas.setAttribute('aria-label',`${hill.name}の飛行軌跡。縦軸${yMin}〜${yMax}m。${run.landed?`飛距離${n(run.competitionDistance)}m。`:'この条件では着地結果はありません。'}現在${n(current,2)}秒。`);
 }
 $('csv').onclick=()=>{
  if(!run)return;const lines=['time_s,x_m,y_m,vx_m_s,vy_m_s,speed_m_s,lift_N,drag_N,weight_N,air_speed_m_s,chord_m,hill_distance_m,competition_distance_m,flight_time_s,landing_speed_m_s,entry_angle_deg,reference_lift_N,reference_drag_N,landing_horizontal_distance_m,landing_chord_distance_m,ramp_angle_deg,jump_speed_m_s,air_density_kg_m3,force_mode,csv_end_mode,status'];
