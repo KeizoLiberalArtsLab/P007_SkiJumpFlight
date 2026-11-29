@@ -9,6 +9,7 @@ const defaults={hill:'large',mass:65,speed:90,lift:290,drag:250,rampAngle:11.5,j
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
 function inputs(){if(!$('speed').validity.valid)throw Error('助走速度は36.0〜144.0 km/h、0.1 km/h刻みで入力してください。');if(!$('jumpSpeed').validity.valid)throw Error('蹴り上げ速度は2.0〜3.0 m/s、0.1 m/s刻みで入力してください。');const p={hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag','rampAngle','jumpSpeed'].map(k=>[k,$(k).valueAsNumber]))};p.wind=0;p.speed/=3.6;p.forceMode=$('forceMode').value==='csv'?(csvData?.kind==='area'?'csv-area':'csv-force'):'reference';if(p.forceMode!=='reference'){p.lift=defaults.lift;p.drag=defaults.drag;}return p;}
 function syncForceUi(){
+ $('paperCitation').hidden=document.querySelector('[name=hill]:checked').value!=='sapporo';
  const csv=$('forceMode').value==='csv';$('baseForces').hidden=csv;$('csvForces').hidden=!csv;
  for(const k of ['lift','drag','liftRange','dragRange'])$(k).disabled=csv;
  $('forceModelNote').textContent=!csv?'FL・Fdは対気速度25 m/sでの基準値です。実際の力は対気速度の2乗で変化します。助走速度に、踏切台に垂直な蹴り上げ速度を加えます。':csvData?.kind==='area'?'面積CSVのL・Dから、空気密度1.15 kg/m³と現在の対気速度で揚力・抗力を計算します。':'力CSVのFL・Fd[N]を時刻の関数としてそのまま使用します。速度2乗の補正は重ねません。';
@@ -21,13 +22,14 @@ function applyCsv(text,name){
 $('forceMode').addEventListener('change',update);$('csvEndMode').addEventListener('change',update);
 $('forceCsv').addEventListener('change',async()=>{const file=$('forceCsv').files[0],version=++importVersion;if(!file)return;try{if(file.size>5_000_000)throw Error('CSVは5 MB以下にしてください。');const text=await file.text();if(version!==importVersion)return;applyCsv(text,file.name);}catch(e){if(version===importVersion)$('csvError').textContent=e.message+(csvData?' 前に読み込んだCSVを引き続き使用しています。':'');}});
 $('loadPaperSample').addEventListener('click',async()=>{const version=++importVersion;try{$('loadPaperSample').disabled=true;const r=await fetch('samples/schmoelzer-2002-model-a-reconstructed-forces.csv');if(!r.ok)throw Error('サンプルを取得できませんでした。');const text=await r.text();if(version!==importVersion)return;applyCsv(text,'論文Table 4(a)から再計算したFL・Fd');$('forceCsv').value='';}catch(e){if(version===importVersion)$('csvError').textContent=e.message;}finally{$('loadPaperSample').disabled=false;}});
-$('paperPreset').addEventListener('click',async()=>{
+async function applyPaperPreset(){
  const version=++importVersion;$('paperPreset').disabled=true;
  try{const r=await fetch('samples/schmoelzer-2002-table4a-areas.csv');if(!r.ok)throw Error('論文データを取得できませんでした。');const text=await r.text();parseForceCsv(text);if(version!==importVersion)return;
  for(const [k,v]of Object.entries({mass:65,speed:93.6,rampAngle:11,jumpSpeed:2.5}))$(k).value=v;
  document.querySelector('[name=hill][value=sapporo]').checked=true;$('csvEndMode').value='hold';applyCsv(text,'論文Table 4(a)：L・D面積データ');$('forceCsv').value='';
  }catch(e){if(version===importVersion)$('error').textContent=e.message;}finally{$('paperPreset').disabled=false;}
-});
+}
+$('paperPreset').addEventListener('click',applyPaperPreset);
 function update(){
  playing=false;$('play').textContent='飛行を再生';current=0;syncForceUi();
  try{
@@ -38,7 +40,7 @@ function update(){
   if(csv&&run.reason==='time'&&$('csvEndMode').value==='stop'&&csvData.end<=30)run.reason='csvEnd';
   for(const k of ['mass','speed','lift','drag','rampAngle','jumpSpeed'])$(k+'Range').value=k==='speed'?p.speed*3.6:p[k];
   $('error').textContent='';
-  $('profileNote').textContent=run.hill.paper?'大倉山K120：論文Fig.4の寸法に基づく復元形状。斜面接続点は補間上の点で、公認HS点ではありません。':`${run.hill.name}：${run.hill.year}年FIS公認証の寸法に基づく復元形状。ノール・アウトランは補間しています。`;$('profilePdf').hidden=!!run.hill.paper;if(!run.hill.paper)$('profilePdf').href=run.hill.certificate;
+  $('profileNote').textContent=run.hill.paper?'大倉山K120：B. Schmölzer・W. Müller（2002）Fig.4の寸法に基づく復元形状。斜面接続点は補間上の点で、公認HS点ではありません。':`${run.hill.name}：${run.hill.year}年FIS公認証の寸法に基づく復元形状。ノール・アウトランは補間しています。`;$('profilePdf').hidden=!!run.hill.paper;if(!run.hill.paper)$('profilePdf').href=run.hill.certificate;
   $('hsLegend').textContent=run.hill.paper?'斜面接続点（補間・HSではありません）':'HS点';
   $('hillTitle').textContent=run.hill.paper?'大倉山ジャンプ台 K120 · 原著パラメータから復元':`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
   $('timeRange').max=run.duration;$('timeRange').value=0;
@@ -57,7 +59,7 @@ function update(){
 for(const k of ['mass','speed','lift','drag','rampAngle','jumpSpeed']){
  $(k).addEventListener('input',update);$(k+'Range').addEventListener('input',()=>{$(k).value=$(k+'Range').value;update();});
 }
-document.querySelectorAll('[name=hill]').forEach(e=>e.addEventListener('change',()=>{$('rampAngle').value=HILLS[e.value]?.alpha??11;$('mass').value=65;$('speed').value=({normal:80,large:90,flying:100,sapporo:93.6})[e.value];update();}));
+document.querySelectorAll('[name=hill]').forEach(e=>e.addEventListener('change',()=>{if(e.value==='sapporo'){applyPaperPreset();return;}++importVersion;$('rampAngle').value=HILLS[e.value]?.alpha??11;$('mass').value=65;$('speed').value=({normal:80,large:90,flying:100,sapporo:93.6})[e.value];update();}));
 $('reset').onclick=()=>{++importVersion;$('forceMode').value='reference';$('csvError').textContent='';document.querySelector('[name=hill][value=large]').checked=true;for(const k of ['mass','speed','lift','drag','rampAngle','jumpSpeed'])$(k).value=defaults[k];update();};
 $('play').onclick=()=>{if(!run)return;if(current>=run.duration)current=0;playing=!playing;$('play').textContent=playing?'一時停止':'飛行を再生';lastFrame=performance.now();render();};
 $('restart').onclick=()=>{playing=false;current=0;$('play').textContent='飛行を再生';render();};
