@@ -1,34 +1,9 @@
+import {makeCertifiedHill} from './certified-hills.js';
 import {makePaperHill} from './paper-hill.js';
 export const REFERENCE_AIRSPEED=25;
 export const G=9.81, TAKEOFF_ANGLE=-10*Math.PI/180;
-export const HILLS={
- normal:{id:'normal',name:'ノーマルヒル',k:90,hs:100,ratio:.52,beta:33},
- large:{id:'large',name:'ラージヒル',k:125,hs:140,ratio:.56,beta:33},
- flying:{id:'flying',name:'フライングヒル',k:200,hs:225,ratio:.61,beta:30}
-};
-const rad=d=>d*Math.PI/180;
-export function hermite(x,x0,y0,m0,x1,y1,m1){const h=x1-x0,t=(x-x0)/h;return(2*t**3-3*t*t+1)*y0+(t**3-2*t*t+t)*h*m0+(-2*t**3+3*t*t)*y1+(t**3-t*t)*h*m1;}
-// Teaching profiles: a smooth knoll, circular landing zone, smooth transition and flat outrun.
-// These are not certified hill designs. K anchors a slope-based distance scale.
-export function makeHill(id){
- if(id==='sapporo')return makePaperHill();
- const h=HILLS[id];if(!h)throw Error('ジャンプ台を選択してください。');
- const kx=h.k/1.005/Math.hypot(1,h.ratio),kz=kx*h.ratio,b=rad(h.beta),r=3.3*h.k,bp=b+rad(2);
- const circle=angle=>({x:kx+r*(Math.sin(b)-Math.sin(angle)),z:kz+r*(Math.cos(angle)-Math.cos(b))});
- const bl=b-(h.hs-h.k)/r,P=circle(bp),L=circle(bl),U={x:L.x+.4*h.k,z:L.z+.2*h.k*Math.tan(bl)};
- function z(x){
-  if(x<=0)return 3+Math.tan(bp/6)*x;
-  if(x<P.x)return hermite(x,0,3,Math.tan(bp/6),P.x,P.z,Math.tan(bp));
-  if(x<=L.x){const s=Math.sin(b)-(x-kx)/r;return kz+r*(Math.sqrt(Math.max(0,1-s*s))-Math.cos(b));}
-  if(x<U.x)return hermite(x,L.x,L.z,Math.tan(bl),U.x,U.z,0);
-  return U.z;
- }
- const ground=x=>-z(x);
- const slope=x=>{const e=.001;return(ground(x+e)-ground(x-e))/(2*e);};
- const slopeLength=(a,c)=>{if(a===c)return 0;const sign=c>a?1:-1;if(sign<0)[a,c]=[c,a];const count=Math.max(4,2*Math.ceil((c-a)/.2));const dx=(c-a)/count;let sum=0;for(let i=0;i<=count;i++){const v=Math.hypot(1,slope(a+i*dx));sum+=(i===0||i===count?1:i%2?4:2)*v;}return sign*dx*sum/3;};
- const distanceAt=x=>Math.max(0,h.k+slopeLength(kx,x));
- return {...h,kx,ky:-kz,distanceAt,P:{x:P.x,y:-P.z},L:{x:L.x,y:-L.z},U:{x:U.x,y:-U.z},end:U.x+.5*h.k,ground,slope};
-}
+export {CERTIFIED_HILLS as HILLS} from './certified-hills.js';
+export function makeHill(id){return id==='sapporo'?makePaperHill():makeCertifiedHill(id);}
 export function constantForces(lift,drag){return(_time,_state)=>({lift,drag});}
 export function aerodynamicForces(p){return(_time,s)=>{const airSpeed=Math.hypot(s.vx+(p.wind??0),s.vy),q=(airSpeed/REFERENCE_AIRSPEED)**2;return{lift:p.lift*q,drag:p.drag*q};};}
 export function competitionDistance(value){return Math.max(0,Math.round((value+1e-9)*2)/2);}
