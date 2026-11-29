@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('
 let run=null,current=0,playing=false,lastFrame=0;
 let csvData=null,csvOriginal=null,csvName='',importVersion=0;
 const forceEditor=mountForceEditor({getData:()=>$('forceMode').value==='csv'?csvData:null,getOriginal:()=>csvOriginal,getComputedData:()=>run?{end:run.duration,points:run.samples.map(s=>({t:s.t,...forces(s,run.params,run.provider)}))}:null,onChange:update});
-const defaults={hill:'large',mass:65,speed:90,lift:290,drag:250,rampAngle:11.5,jumpSpeed:2.5};
+const defaults={hill:'large',mass:65,speed:90,lift:350,drag:250,rampAngle:11.5,jumpSpeed:2.5};
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
 function inputs(){if(!$('speed').validity.valid)throw Error('助走速度は36.0〜144.0 km/h、0.1 km/h刻みで入力してください。');const p={hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag'].map(k=>[k,$(k).valueAsNumber]))};p.rampAngle=HILLS[p.hill]?.alpha??11;p.jumpSpeed=2.5;p.wind=0;p.speed/=3.6;p.forceMode=$('forceMode').value==='csv'?(csvData?.kind==='area'?'csv-area':'csv-force'):'reference';if(p.forceMode!=='reference'){p.lift=defaults.lift;p.drag=defaults.drag;}return p;}
 function syncForceUi(){
