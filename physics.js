@@ -1,5 +1,5 @@
 import {makeCertifiedHill} from './certified-hills.js';
-import {makePaperHill} from './paper-hill.js?v=14';
+import {makePaperHill} from './paper-hill.js?v=18';
 export const REFERENCE_AIRSPEED=25;
 export const G=9.81, TAKEOFF_ANGLE=-10*Math.PI/180;
 export {CERTIFIED_HILLS as HILLS} from './certified-hills.js';

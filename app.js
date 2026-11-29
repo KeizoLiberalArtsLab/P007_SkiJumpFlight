@@ -1,5 +1,5 @@
 import {mountForceEditor} from './force-editor.js?v=12';
-import {simulate,atTime,forces,HILLS} from './physics.js?v=14';
+import {simulate,atTime,forces,HILLS} from './physics.js?v=18';
 import {parseForceCsv,csvForceProvider} from './csv-forces.js?v=6';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');
 let run=null,current=0,playing=false,lastFrame=0;
@@ -39,9 +39,9 @@ function update(){
   if(csv&&run.reason==='time'&&$('csvEndMode').value==='stop'&&csvData.end<=30)run.reason='csvEnd';
   for(const k of ['mass','speed','lift','drag','rampAngle','jumpSpeed'])$(k+'Range').value=k==='speed'?p.speed*3.6:p[k];
   $('error').textContent='';
-  $('profileNote').textContent=run.hill.paper?'大倉山K120：B. Schmölzer・W. Müller（2002）Fig.4の寸法に基づく復元形状。斜面接続点は補間上の点で、公認HS点ではありません。':`${run.hill.name}：${run.hill.year}年FIS公認証の寸法に基づく復元形状。ノール・アウトランは補間しています。`;$('profilePdf').hidden=!!run.hill.paper;if(!run.hill.paper)$('profilePdf').href=run.hill.certificate;
+  $('profileNote').textContent=run.hill.paper?'論文データK120：B. Schmölzer・W. Müller（2002）Fig.4の寸法に基づく復元形状。斜面接続点は補間上の点で、公認HS点ではありません。':`${run.hill.name}：${run.hill.year}年FIS公認証の寸法に基づく復元形状。ノール・アウトランは補間しています。`;$('profilePdf').hidden=!!run.hill.paper;if(!run.hill.paper)$('profilePdf').href=run.hill.certificate;
   $('hsLegend').textContent=run.hill.paper?'斜面接続点（補間・HSではありません）':'HS点';
-  $('hillTitle').textContent=run.hill.paper?'大倉山ジャンプ台 K120 · 原著パラメータから復元':`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
+  $('hillTitle').textContent=run.hill.paper?'論文データ K120 · 原著パラメータから復元':`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
   $('timeRange').max=run.duration;$('timeRange').value=0;
   $('distance').textContent=run.landed?n(run.competitionDistance):'—';
   $('message').textContent=run.reason==='csvEnd'?`CSV最終時刻（${n(run.csvEnd,2)}秒）で計算を終了しました。着地には達していません。`:run.reason==='time'?'30秒以内に着地しませんでした。表示は30秒までの軌跡です。':run.reason==='stalled'?'前進が止まるため計算を終了しました。この前進飛行モデルでは、この先を扱いません。':run.last.x>run.hill.U.x?'この設定では、斜面の先の平坦なアウトランに到達します。':'';
@@ -92,8 +92,7 @@ function render(){
  const sx=niceStep(xMax-xMin),sy=niceStep(yMax-yMin);
  for(let x=0;x<=xMax;x+=sx){ctx.beginPath();ctx.moveTo(X(x),top);ctx.lineTo(X(x),h-bottom);ctx.stroke();}
  for(let y=Math.ceil(yMin/sy)*sy;y<=yMax;y+=sy){ctx.beginPath();ctx.moveTo(left,Y(y));ctx.lineTo(w-right,Y(y));ctx.stroke();}
- // Ground fill and profile, both drawn in the same metric scale as the trajectory.
- ctx.beginPath();ctx.moveTo(X(0),Y(hill.ground(0)));for(let x=0;x<=xMax;x+=.5)ctx.lineTo(X(x),Y(hill.ground(x)));ctx.lineTo(X(xMax),h-bottom);ctx.lineTo(X(0),h-bottom);ctx.closePath();ctx.fillStyle='#eaf0ed';ctx.fill();
+ // Hill outline in the same metric scale as the trajectory; no ground fill.
  ctx.beginPath();for(let x=0;x<=xMax;x+=.5){if(x===0)ctx.moveTo(X(x),Y(hill.ground(x)));else ctx.lineTo(X(x),Y(hill.ground(x)));}ctx.strokeStyle='#7a9189';ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.stroke();
  ctx.beginPath();ctx.moveTo(X(-12),Y(12*Math.tan(run.params.rampAngle*Math.PI/180)));ctx.lineTo(X(0),Y(0));ctx.strokeStyle='#657e88';ctx.lineWidth=3;ctx.stroke();
  ctx.strokeStyle='#a4d3ca';ctx.lineWidth=2;path(run.samples,X,Y);
