@@ -1,11 +1,11 @@
 import {mountForceEditor} from './force-editor.js?v=12';
-import {simulate,atTime,forces,HILLS} from './physics.js?v=13';
+import {simulate,atTime,forces,HILLS} from './physics.js?v=14';
 import {parseForceCsv,csvForceProvider} from './csv-forces.js?v=6';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');
 let run=null,current=0,playing=false,lastFrame=0;
 let csvData=null,csvOriginal=null,csvName='',importVersion=0;
 const forceEditor=mountForceEditor({getData:()=>$('forceMode').value==='csv'?csvData:null,getOriginal:()=>csvOriginal,getComputedData:()=>run?{end:run.duration,points:run.samples.map(s=>({t:s.t,...forces(s,run.params,run.provider)}))}:null,onChange:update});
-const defaults={hill:'large',mass:70,speed:86.4,lift:290,drag:250,rampAngle:11.5,jumpSpeed:2.5};
+const defaults={hill:'large',mass:65,speed:90,lift:290,drag:250,rampAngle:11.5,jumpSpeed:2.5};
 const n=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
 function inputs(){if(!$('speed').validity.valid)throw Error('助走速度は36.0〜144.0 km/h、0.1 km/h刻みで入力してください。');if(!$('jumpSpeed').validity.valid)throw Error('蹴り上げ速度は2.0〜3.0 m/s、0.1 m/s刻みで入力してください。');const p={hill:document.querySelector('[name=hill]:checked').value,...Object.fromEntries(['mass','speed','lift','drag','rampAngle','jumpSpeed'].map(k=>[k,$(k).valueAsNumber]))};p.wind=0;p.speed/=3.6;p.forceMode=$('forceMode').value==='csv'?(csvData?.kind==='area'?'csv-area':'csv-force'):'reference';if(p.forceMode!=='reference'){p.lift=defaults.lift;p.drag=defaults.drag;}return p;}
 function syncForceUi(){
@@ -38,9 +38,9 @@ function update(){
   if(csv&&run.reason==='time'&&$('csvEndMode').value==='stop'&&csvData.end<=30)run.reason='csvEnd';
   for(const k of ['mass','speed','lift','drag','rampAngle','jumpSpeed'])$(k+'Range').value=k==='speed'?p.speed*3.6:p[k];
   $('error').textContent='';
-  $('profileNote').textContent=run.hill.paper?'札幌K120：論文Fig.4の寸法に基づく復元形状。':`${run.hill.name}：${run.hill.year}年FIS公認証の寸法に基づく復元形状。ノール・アウトランは補間しています。`;$('profilePdf').hidden=!!run.hill.paper;if(!run.hill.paper)$('profilePdf').href=run.hill.certificate;
-  $('hsLegend').textContent=run.hill.paper?'着地区間の移行点':'HS点';
-  $('hillTitle').textContent=run.hill.paper?'札幌 K120 · 原著パラメータから復元':`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
+  $('profileNote').textContent=run.hill.paper?'大倉山K120：論文Fig.4の寸法に基づく復元形状。斜面接続点は補間上の点で、公認HS点ではありません。':`${run.hill.name}：${run.hill.year}年FIS公認証の寸法に基づく復元形状。ノール・アウトランは補間しています。`;$('profilePdf').hidden=!!run.hill.paper;if(!run.hill.paper)$('profilePdf').href=run.hill.certificate;
+  $('hsLegend').textContent=run.hill.paper?'斜面接続点（補間・HSではありません）':'HS点';
+  $('hillTitle').textContent=run.hill.paper?'大倉山ジャンプ台 K120 · 原著パラメータから復元':`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
   $('timeRange').max=run.duration;$('timeRange').value=0;
   $('distance').textContent=run.landed?n(run.competitionDistance):'—';
   $('message').textContent=run.reason==='csvEnd'?`CSV最終時刻（${n(run.csvEnd,2)}秒）で計算を終了しました。着地には達していません。`:run.reason==='time'?'30秒以内に着地しませんでした。表示は30秒までの軌跡です。':run.reason==='stalled'?'前進が止まるため計算を終了しました。この前進飛行モデルでは、この先を扱いません。':run.last.x>run.hill.U.x?'この設定では、斜面の先の平坦なアウトランに到達します。':'';
@@ -57,7 +57,7 @@ function update(){
 for(const k of ['mass','speed','lift','drag','rampAngle','jumpSpeed']){
  $(k).addEventListener('input',update);$(k+'Range').addEventListener('input',()=>{$(k).value=$(k+'Range').value;update();});
 }
-document.querySelectorAll('[name=hill]').forEach(e=>e.addEventListener('change',()=>{$('rampAngle').value=HILLS[e.value]?.alpha??11;update();}));
+document.querySelectorAll('[name=hill]').forEach(e=>e.addEventListener('change',()=>{$('rampAngle').value=HILLS[e.value]?.alpha??11;$('mass').value=65;$('speed').value=({normal:80,large:90,flying:100,sapporo:93.6})[e.value];update();}));
 $('reset').onclick=()=>{++importVersion;$('forceMode').value='reference';$('csvError').textContent='';document.querySelector('[name=hill][value=large]').checked=true;for(const k of ['mass','speed','lift','drag','rampAngle','jumpSpeed'])$(k).value=defaults[k];update();};
 $('play').onclick=()=>{if(!run)return;if(current>=run.duration)current=0;playing=!playing;$('play').textContent=playing?'一時停止':'飛行を再生';lastFrame=performance.now();render();};
 $('restart').onclick=()=>{playing=false;current=0;$('play').textContent='飛行を再生';render();};
@@ -97,7 +97,7 @@ function render(){
  ctx.beginPath();ctx.moveTo(X(-12),Y(12*Math.tan(run.params.rampAngle*Math.PI/180)));ctx.lineTo(X(0),Y(0));ctx.strokeStyle='#657e88';ctx.lineWidth=3;ctx.stroke();
  ctx.strokeStyle='#a4d3ca';ctx.lineWidth=2;path(run.samples,X,Y);
  const now=atTime(run,current),past=run.samples.filter(p=>p.t<=current);past.push(now);ctx.strokeStyle='#168e7c';ctx.lineWidth=2.6;path(past,X,Y);
- for(const [p,text,color]of [[{x:hill.kx,y:hill.ky},'K','#b98536'],[hill.L,hill.paper?'移行点':'HS','#657cad']]){ctx.beginPath();ctx.arc(X(p.x),Y(p.y),3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.font='600 11px system-ui';label(text,X(p.x),Y(p.y)+17,color,'center');}
+ for(const [p,text,color]of [[{x:hill.kx,y:hill.ky},'K','#b98536'],[hill.L,hill.paper?'接続点（補間）':'HS','#657cad']]){ctx.beginPath();ctx.arc(X(p.x),Y(p.y),3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.font='600 11px system-ui';label(text,X(p.x),Y(p.y)+17,color,'center');}
  if(run.landed){ctx.beginPath();ctx.arc(X(run.last.x),Y(run.last.y),4,0,Math.PI*2);ctx.strokeStyle='#178672';ctx.lineWidth=1.5;ctx.stroke();}
  const bx=X(now.x),by=Y(now.y);
  if($('showForces').checked){const f=forces(now,run.params,run.provider);arrow(bx,by,f.gx,f.gy,'#bc6255','mg');arrow(bx,by,f.dx,f.dy,'#3b70a1','Fd');arrow(bx,by,f.lx,f.ly,'#188776','FL');}

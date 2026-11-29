@@ -10,5 +10,5 @@ export function makePaperHill(){
  const z=x=>x<=0?S+Math.tan(a)*x:x<px?S+r1*(Math.cos(a)-Math.sqrt(1-(Math.sin(a)+x/r1)**2)):x<lx?kz+(x-kx)*Math.tan(b):x<ux?lz+r2*(Math.sqrt(1-(Math.sin(b)-(x-lx)/r2)**2)-Math.cos(b)):uz;
  const ground=x=>-z(x),slope=x=>{const e=.0001;return(ground(x+e)-ground(x-e))/(2*e);};
  const distanceAt=x=>{if(x>=px&&x<=lx)return Math.max(0,k+(x-kx)/Math.cos(b));let sum=0,n=Math.max(10,2*Math.ceil(Math.abs(x-kx)/.1)),dx=(x-kx)/n;for(let i=0;i<=n;i++)sum+=(i===0||i===n?1:i%2?4:2)*Math.hypot(1,slope(kx+i*dx));return Math.max(0,k+dx*sum/3);};
- return{id:'sapporo',name:'論文：札幌 K120',k,hs:140,kx,ky:-kz,P:{x:px,y:-pz},L:{x:lx,y:-lz},U:{x:ux,y:-uz},end:ux+50,ground,slope,distanceAt,paper:true};
+ return{id:'sapporo',name:'論文：大倉山ジャンプ台 K120',k,hs:null,kx,ky:-kz,P:{x:px,y:-pz},L:{x:lx,y:-lz},U:{x:ux,y:-uz},end:ux+50,ground,slope,distanceAt,paper:true};
 }
