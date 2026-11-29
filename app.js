@@ -1,4 +1,4 @@
-import {drawSpeedGraph} from './speed-graph.js?v=22';
+import {drawSpeedGraph} from './speed-graph.js?v=23';
 import {mountForceEditor} from './force-editor.js?v=12';
 import {simulate,atTime,forces,HILLS} from './physics.js?v=18';
 import {parseForceCsv,csvForceProvider} from './csv-forces.js?v=6';
@@ -44,14 +44,14 @@ function update(){
   $('hsLegend').textContent=run.hill.paper?'斜面接続点（補間・HSではありません）':'HS点';
   $('hillTitle').textContent=run.hill.paper?'論文データ K120 · 原著パラメータから復元':`${run.hill.name} · K${run.hill.k} / HS${run.hill.hs}`;
   $('timeRange').max=run.duration;$('timeRange').value=0;
-  $('distance').textContent=run.landed?n(run.competitionDistance):'—';
+  $('distance').textContent=$('plotDistance').textContent=run.landed?n(run.competitionDistance):'—';
   $('message').textContent=run.reason==='csvEnd'?`CSV最終時刻（${n(run.csvEnd,2)}秒）で計算を終了しました。着地には達していません。`:run.reason==='time'?'30秒以内に着地しませんでした。表示は30秒までの軌跡です。':run.reason==='stalled'?'前進が止まるため計算を終了しました。この前進飛行モデルでは、この先を扱いません。':run.last.x>run.hill.U.x?'この設定では、斜面の先の平坦なアウトランに到達します。':'';
   if(csv&&$('csvEndMode').value==='hold'&&run.duration>csvData.end+1e-8)$('message').textContent+=` CSV最終時刻（${n(csvData.end,2)}秒）以降は最後の値を維持しています。`;
   $('status').className=run.landed?'badge':'badge incomplete';
   $('play').disabled=$('restart').disabled=$('csv').disabled=$('timeRange').disabled=false;
  }catch(e){
   run=null;$('error').textContent=e.message;$('message').textContent='';$('status').textContent='入力を確認';
-  $('distance').textContent='—';$('time').textContent='—';
+  $('distance').textContent=$('plotDistance').textContent='—';$('time').textContent='—';
   $('play').disabled=$('restart').disabled=$('csv').disabled=$('timeRange').disabled=true;
  }
  render();forceEditor.draw();
@@ -130,5 +130,6 @@ $('csv').onclick=()=>{
 };
 new ResizeObserver(render).observe(canvas);
 new ResizeObserver(()=>drawSpeedGraph(run,current)).observe($('speedGraph'));
+$('speedSection').addEventListener('toggle',()=>drawSpeedGraph(run,current));
 function frame(now){if(playing&&run){current=Math.min(run.duration,current+Math.max(0,now-lastFrame)/1000*Number($('rate').value));if(current>=run.duration){playing=false;$('play').textContent='もう一度再生';}render();}lastFrame=now;requestAnimationFrame(frame);}
 update();requestAnimationFrame(frame);

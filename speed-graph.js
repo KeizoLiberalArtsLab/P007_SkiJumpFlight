@@ -1,7 +1,7 @@
 import {niceAxis} from './graph-axis.js?v=12';
 import {atTime} from './physics.js?v=18';
 export function drawSpeedGraph(run,time=0){
- const section=document.getElementById('speedSection');section.hidden=!run;if(!run)return;
+ const section=document.getElementById('speedSection');section.hidden=!run;if(!run||!section.open)return;
  const el=document.getElementById('speedGraph'),c=el.getContext('2d'),w=el.clientWidth,h=250,dpr=devicePixelRatio||1;if(w<1)return;
  const points=run.samples.map(s=>({t:s.t,v:Math.hypot(s.vx,s.vy)*3.6}));
  const low=points.reduce((m,p)=>Math.min(m,p.v),Infinity),high=points.reduce((m,p)=>Math.max(m,p.v),0),step=niceAxis(Math.max(10,high-low)).step;
