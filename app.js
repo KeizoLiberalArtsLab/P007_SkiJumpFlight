@@ -1,6 +1,6 @@
 import {drawSpeedGraph} from './speed-graph.js?v=23';
 import {mountForceEditor} from './force-editor.js?v=12';
-import {simulate,atTime,forces,HILLS} from './physics.js?v=18';
+import {simulate,atTime,forces,HILLS} from './physics.js?v=24';
 import {parseForceCsv,csvForceProvider} from './csv-forces.js?v=6';
 const $=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d');
 let run=null,current=0,playing=false,lastFrame=0;
