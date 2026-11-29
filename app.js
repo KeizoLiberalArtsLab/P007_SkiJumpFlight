@@ -103,8 +103,9 @@ function render(){
  if(run.landed){ctx.beginPath();ctx.arc(X(run.last.x),Y(run.last.y),4,0,Math.PI*2);ctx.strokeStyle='#178672';ctx.lineWidth=1.5;ctx.stroke();}
  const bx=X(now.x),by=Y(now.y);
  if($('showForces').checked){const f=forces(now,run.params,run.provider);arrow(bx,by,f.gx,f.gy,'#bc6255','mg');arrow(bx,by,f.dx,f.dy,'#3b70a1','Fd');arrow(bx,by,f.lx,f.ly,'#188776','FL');}
- // Small skier symbol follows the current flight direction; the model itself is a point mass.
- ctx.save();ctx.translate(bx,by);ctx.rotate(Math.atan2(-now.vy,now.vx));ctx.strokeStyle='#284c5c';ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-12,4);ctx.lineTo(13,4);ctx.moveTo(-4,2);ctx.lineTo(1,-4);ctx.lineTo(8,-6);ctx.moveTo(1,-4);ctx.lineTo(-5,-7);ctx.stroke();ctx.beginPath();ctx.arc(9,-7,2.7,0,Math.PI*2);ctx.fillStyle='#284c5c';ctx.fill();ctx.restore();ctx.restore();
+ // Visual offset along the flight normal keeps skis above the trajectory/landing surface.
+ // Physics, trajectory and force origins remain at the original point mass.
+ ctx.save();ctx.translate(bx,by);ctx.rotate(Math.atan2(-now.vy,now.vx));ctx.translate(0,-10);ctx.strokeStyle='#284c5c';ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-12,4);ctx.lineTo(13,4);ctx.moveTo(-4,2);ctx.lineTo(1,-4);ctx.lineTo(8,-6);ctx.moveTo(1,-4);ctx.lineTo(-5,-7);ctx.stroke();ctx.beginPath();ctx.arc(9,-7,2.7,0,Math.PI*2);ctx.fillStyle='#284c5c';ctx.fill();ctx.restore();ctx.restore();
  ctx.font='11px system-ui';for(let x=0;x<=xMax;x+=sx)label(n(x,0),X(x),h-bottom+18,'#8197a3','center');
  for(let y=Math.ceil(yMin/sy)*sy;y<=yMax;y+=sy)label(n(y,0),left-8,Y(y)+4,'#8197a3','right');
  ctx.font='11px system-ui';label('踏切点からの高さ (m)',left,15,'#8197a3');label('水平距離 x (m)',w-right,h-7,'#8197a3','right');
