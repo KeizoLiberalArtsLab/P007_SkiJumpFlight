@@ -7,6 +7,9 @@
 **[スキージャンプ飛行ラボを開く](https://keizoliberalartslab.github.io/P007_SkiJumpFlight/)**
 
 上記が配布用の公開URLです。PC・スマートフォンから、ログイン・インストール不要で利用できます。計算と描画はブラウザ内で行います。
+画面上部の「表示言語 / Language」で日本語とEnglishを切り替えられます。初期表示は日本語で、選んだ言語は同じブラウザに保存します。
+
+Use “表示言語 / Language” at the top of the app to switch between Japanese and English. The default is Japanese, and your choice is remembered in the same browser.
 
 初期値：基準揚力350 N、基準抗力250 N（対気速度25 m/sでの値）。「初期条件に戻す」でもこの値に戻ります。
 
